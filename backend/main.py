@@ -1,14 +1,8 @@
 from fastapi import FastAPI, HTTPException
 from models import TaskCreate, TaskStatusUpdate, TaskReplace 
+from storage import tasks, generate_id
 
 app = FastAPI()
-
-tasks = [
-    {"id": 1, "title": "Learn FastAPI", "completed": False},
-    {"id": 2, "title": "Build Task Manager", "completed": False}
-]
-
-next_id = 3
 
 @app.get("/tasks")
 def get_tasks():
@@ -24,19 +18,14 @@ def get_task(id: int):
 
 @app.post("/tasks", status_code=201)
 def create_task(task: TaskCreate):
-    global next_id
-
-    assigned_id = next_id
-    next_id += 1
 
     new_task = {
-        "id": assigned_id,
+        "id": generate_id(),
         "title": task.title,
         "completed": False
     }
 
     tasks.append(new_task)
-
     return new_task
 
 @app.patch("/tasks/{id}")
