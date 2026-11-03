@@ -47,7 +47,7 @@ def replace_task(id: int, replacement: TaskReplace):
 
             return task
 
-    raise HTTPException(status_code=404, detail="Task not foundd")
+    raise HTTPException(status_code=404, detail="Task not found")
 
 @app.delete("/tasks/{id}")
 def delete_task(id: int):
