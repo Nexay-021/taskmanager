@@ -1,10 +1,11 @@
 
 from bson import ObjectId
+import pytest
 
-def test_get_mongo_tasks(mongo_client):
+def test_get_tasks(mongo_client):
     client, task_id, _ = mongo_client
 
-    response = client.get("/mongo-preview/tasks")
+    response = client.get("/tasks")
 
     assert response.status_code == 200
 
@@ -18,11 +19,11 @@ def test_get_mongo_tasks(mongo_client):
     )
 
 
-def test_get_existing_mongo_task(mongo_client):
+def test_get_existing_task(mongo_client):
     client, task_id, _ = mongo_client
 
     response = client.get(
-        f"/mongo-preview/tasks/{task_id}"
+        f"/tasks/{task_id}"
     )
 
     assert response.status_code == 200
@@ -30,21 +31,21 @@ def test_get_existing_mongo_task(mongo_client):
     assert response.json()["title"] == "Test Mongo Task"
 
 
-def test_get_invalid_mongo_task(mongo_client):
+def test_get_invalid_task(mongo_client):
     client, _, _ = mongo_client
 
     response = client.get(
-        "/mongo-preview/tasks/hello"
+        "/tasks/hello"
     )
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Task not found"
 
-def test_create_mongo_task(mongo_client):
+def test_create_task(mongo_client):
     client, _, created_ids = mongo_client
 
     response = client.post(
-        "/mongo-preview/tasks",
+        "/tasks",
         json={"title": "Created through API"}
     )
 
@@ -52,46 +53,42 @@ def test_create_mongo_task(mongo_client):
 
     data = response.json()
 
-    # Register the created document for cleanup
     created_ids.append(ObjectId(data["id"]))
 
     assert data["title"] == "Created through API"
     assert data["completed"] is False
 
-    # Verify that the document can be retrieved
     result = client.get(
-        f"/mongo-preview/tasks/{data['id']}"
+        f"/tasks/{data['id']}"
     )
 
     assert result.status_code == 200
     assert result.json()["id"] == data["id"]
 
-def test_update_mongo_task(mongo_client):
+def test_update_task(mongo_client):
     client, task_id, _ = mongo_client
 
-    # Update the task
     response = client.patch(
-        f"/mongo-preview/tasks/{task_id}",
+        f"/tasks/{task_id}",
         json={"completed": True}
     )
 
     assert response.status_code == 200
     assert response.json()["completed"] is True
 
-    # Retrieve it again to verify persistence
     task = client.get(
-        f"/mongo-preview/tasks/{task_id}"
+        f"/tasks/{task_id}"
     )
 
     assert task.status_code == 200
     assert task.json()["completed"] is True
     assert task.json()["title"] == "Test Mongo Task"
 
-def test_replace_mongo_task(mongo_client):
+def test_replace_task(mongo_client):
     client, task_id, _ = mongo_client
 
     response = client.put(
-        f"/mongo-preview/tasks/{task_id}",
+        f"/tasks/{task_id}",
         json={
             "title": "Master MongoDB",
             "completed": True
@@ -106,73 +103,164 @@ def test_replace_mongo_task(mongo_client):
     assert data["title"] == "Master MongoDB"
     assert data["completed"] is True
 
-    # Verify the replacement was persisted
     task = client.get(
-        f"/mongo-preview/tasks/{task_id}"
+        f"/tasks/{task_id}"
     )
 
     assert task.status_code == 200
     assert task.json()["title"] == "Master MongoDB"
     assert task.json()["completed"] is True
 
-def test_delete_mongo_task(mongo_client):
+def test_delete_task(mongo_client):
     client, task_id, _ = mongo_client
 
-    # Delete the existing task
     response = client.delete(
-        f"/mongo-preview/tasks/{task_id}"
+        f"/tasks/{task_id}"
     )
 
     assert response.status_code == 200
     assert response.json()["message"] == "Task deleted successfully"
 
-    # Verify the document no longer exists
     task = client.get(
-        f"/mongo-preview/tasks/{task_id}"
+        f"/tasks/{task_id}"
     )
 
     assert task.status_code == 404
 
-def test_create_mongo_task_invalid_title(mongo_client):
+@pytest.mark.parametrize(
+    "invalid_title",
+    ["", "   ", 123, "x" * 31]
+)
+def test_create_task_invalid_title(mongo_client, invalid_title):
     client, _, _ = mongo_client
 
-    before = client.get("/mongo-preview/tasks").json()
+    before = client.get("/tasks").json()
 
     response = client.post(
-        "/mongo-preview/tasks",
-        json={"title": "   "}
+        "/tasks",
+        json={"title": invalid_title}
     )
 
     assert response.status_code == 422
 
-    after = client.get("/mongo-preview/tasks").json()
+    after = client.get("/tasks").json()
 
     assert after == before
 
-def test_update_nonexistent_mongo_task(mongo_client):
+def test_update_nonexistent_task(mongo_client):
     client, _, _ = mongo_client
 
     response = client.patch(
-        "/mongo-preview/tasks/000000000000000000000000",
+        "/tasks/000000000000000000000000",
         json={"completed": True}
     )
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Task not found"
 
-def test_replace_mongo_task_missing_completed(mongo_client):
+def test_replace_task_missing_completed(mongo_client):
     client, task_id, _ = mongo_client
 
     response = client.put(
-        f"/mongo-preview/tasks/{task_id}",
+        f"/tasks/{task_id}",
         json={"title": "Updated task"}
     )
 
     assert response.status_code == 422
 
     task = client.get(
-        f"/mongo-preview/tasks/{task_id}"
+        f"/tasks/{task_id}"
     )
 
+    assert task.json()["title"] == "Test Mongo Task"
+    assert task.json()["completed"] is False
+
+def test_get_nonexistent_task(mongo_client):
+    client, _, _ = mongo_client
+
+    response = client.get(
+        "/tasks/000000000000000000000000"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Task not found"
+
+def test_delete_nonexistent_task(mongo_client):
+    client, _, _ = mongo_client
+
+    response = client.delete(
+        "/tasks/000000000000000000000000"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Task not found"
+
+def test_update_task_invalid_status(mongo_client):
+    client, task_id, _ = mongo_client
+
+    response = client.patch(
+        f"/tasks/{task_id}",
+        json={"completed": "not-a-boolean"}
+    )
+
+    assert response.status_code == 422
+
+    task = client.get(f"/tasks/{task_id}")
+
+    assert task.status_code == 200
+    assert task.json()["completed"] is False
+
+def test_create_task_title_trimming(mongo_client):
+    client, _, created_ids = mongo_client
+
+    response = client.post(
+        "/tasks",
+        json={"title": "   Learn Python   "}
+    )
+
+    assert response.status_code == 201
+
+    data = response.json()
+    created_ids.append(ObjectId(data["id"]))
+
+    assert data["title"] == "Learn Python"
+
+def test_create_task_missing_title(mongo_client):
+    client, _, _ = mongo_client
+
+    response = client.post("/tasks", json={})
+
+    assert response.status_code == 422
+
+def test_replace_nonexistent_task(mongo_client):
+    client, _, _ = mongo_client
+
+    response = client.put(
+        "/tasks/000000000000000000000000",
+        json={
+            "title": "Learn Databases",
+            "completed": True
+        }
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Task not found"
+
+def test_replace_task_invalid_title(mongo_client):
+    client, task_id, _ = mongo_client
+
+    response = client.put(
+        f"/tasks/{task_id}",
+        json={
+            "title": "   ",
+            "completed": True
+        }
+    )
+
+    assert response.status_code == 422
+
+    task = client.get(f"/tasks/{task_id}")
+
+    assert task.status_code == 200
     assert task.json()["title"] == "Test Mongo Task"
     assert task.json()["completed"] is False
