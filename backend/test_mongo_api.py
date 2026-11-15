@@ -1,53 +1,5 @@
-import pytest
-from fastapi.testclient import TestClient
-from pymongo import MongoClient
 
-from main import app
 from bson import ObjectId
-
-
-@pytest.fixture
-def mongo_client(monkeypatch):
-
-    # Select the dedicated test database
-    monkeypatch.setenv(
-        "MONGODB_DATABASE",
-        "task_manager_test"
-    )
-
-    with TestClient(app) as client:
-
-        # Safety check before modifying any data
-        assert (
-            app.state.mongo_tasks.database.name
-            == "task_manager_test"
-        )
-
-        db_client = MongoClient(
-            "mongodb://localhost:27017"
-        )
-
-        try:
-            collection = db_client["task_manager_test"]["tasks"]
-
-            # Setup: create a known test document
-            result = collection.insert_one({
-                "title": "Test Mongo Task",
-                "completed": False
-            })
-
-            created_ids = [result.inserted_id]
-
-            try:
-                yield client, str(result.inserted_id), created_ids
-
-            finally:
-                for document_id in created_ids:
-                    collection.delete_one({"_id": document_id})
-
-        finally:
-            db_client.close()
-
 
 def test_get_mongo_tasks(mongo_client):
     client, task_id, _ = mongo_client
@@ -180,3 +132,47 @@ def test_delete_mongo_task(mongo_client):
     )
 
     assert task.status_code == 404
+
+def test_create_mongo_task_invalid_title(mongo_client):
+    client, _, _ = mongo_client
+
+    before = client.get("/mongo-preview/tasks").json()
+
+    response = client.post(
+        "/mongo-preview/tasks",
+        json={"title": "   "}
+    )
+
+    assert response.status_code == 422
+
+    after = client.get("/mongo-preview/tasks").json()
+
+    assert after == before
+
+def test_update_nonexistent_mongo_task(mongo_client):
+    client, _, _ = mongo_client
+
+    response = client.patch(
+        "/mongo-preview/tasks/000000000000000000000000",
+        json={"completed": True}
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Task not found"
+
+def test_replace_mongo_task_missing_completed(mongo_client):
+    client, task_id, _ = mongo_client
+
+    response = client.put(
+        f"/mongo-preview/tasks/{task_id}",
+        json={"title": "Updated task"}
+    )
+
+    assert response.status_code == 422
+
+    task = client.get(
+        f"/mongo-preview/tasks/{task_id}"
+    )
+
+    assert task.json()["title"] == "Test Mongo Task"
+    assert task.json()["completed"] is False

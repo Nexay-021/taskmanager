@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, Request
-from models import TaskCreate, TaskStatusUpdate, TaskReplace 
+from models import TaskCreate, TaskStatusUpdate, TaskReplace, TaskResponse 
 from storage import tasks, generate_id
 
 from contextlib import asynccontextmanager
@@ -33,8 +33,32 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(lifespan=lifespan)
 
+def serialize_task(task: dict) -> dict:
+    return {
+        "id": str(task["_id"]),
+        "title": task["title"],
+        "completed": task["completed"]
+    }
 
-@app.get("/mongo-preview/tasks/{task_id}")
+@app.get(
+    "/mongo-preview/tasks",
+    response_model=list[TaskResponse]
+)
+async def get_mongo_tasks(request: Request):
+    collection = request.app.state.mongo_tasks
+
+    cursor = collection.find({})
+    results = []
+
+    async for task in cursor:
+        results.append(serialize_task(task))
+
+    return results
+
+@app.get(
+    "/mongo-preview/tasks/{task_id}",
+    response_model=TaskResponse
+)
 async def get_mongo_task(task_id: str, request: Request):
     if not ObjectId.is_valid(task_id):
         raise HTTPException(
@@ -54,31 +78,11 @@ async def get_mongo_task(task_id: str, request: Request):
             detail="Task not found"
         )
 
-    return {
-        "id": str(task["_id"]),
-        "title": task["title"],
-        "completed": task["completed"]
-    }
+    return serialize_task(task)
 
 @app.get("/tasks")
 def get_tasks():
     return tasks
-
-@app.get("/mongo-preview/tasks")
-async def get_mongo_tasks(request: Request):
-    collection = request.app.state.mongo_tasks
-
-    cursor = collection.find({})
-    results = []
-
-    async for task in cursor:
-        results.append({
-            "id": str(task["_id"]),
-            "title": task["title"],
-            "completed": task["completed"]
-        })
-
-    return results
 
 @app.get("/tasks/{id}")
 def get_task(id: int):
@@ -100,7 +104,8 @@ def create_task(task: TaskCreate):
     tasks.append(new_task)
     return new_task
 
-@app.post("/mongo-preview/tasks", status_code=201)
+@app.post("/mongo-preview/tasks", status_code=201,
+    response_model=TaskResponse)
 async def create_mongo_task(task: TaskCreate, request: Request):
     collection = request.app.state.mongo_tasks
 
@@ -127,7 +132,8 @@ def update_task_status(id: int, update: TaskStatusUpdate):
 
     raise HTTPException(status_code=404, detail="Task not found")
 
-@app.patch("/mongo-preview/tasks/{task_id}")
+@app.patch("/mongo-preview/tasks/{task_id}",
+    response_model=TaskResponse)
 async def update_mongo_task(
     task_id: str,
     update: TaskStatusUpdate,
@@ -159,11 +165,7 @@ async def update_mongo_task(
     # Retrieve the updated task
     task = await collection.find_one({"_id": mongo_id})
 
-    return {
-        "id": str(task["_id"]),
-        "title": task["title"],
-        "completed": task["completed"]
-    }
+    return serialize_task(task)
 
 @app.put("/tasks/{id}")
 def replace_task(id: int, replacement: TaskReplace):
@@ -176,7 +178,8 @@ def replace_task(id: int, replacement: TaskReplace):
 
     raise HTTPException(status_code=404, detail="Task not found")
 
-@app.put("/mongo-preview/tasks/{task_id}")
+@app.put("/mongo-preview/tasks/{task_id}",
+    response_model=TaskResponse)
 async def replace_mongo_task(
     task_id: str,
     replacement: TaskReplace,
@@ -209,11 +212,7 @@ async def replace_mongo_task(
 
     task = await collection.find_one({"_id": mongo_id})
 
-    return {
-        "id": str(task["_id"]),
-        "title": task["title"],
-        "completed": task["completed"]
-    }
+    return serialize_task(task)
 
 @app.delete("/tasks/{id}")
 def delete_task(id: int):

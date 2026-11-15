@@ -27,3 +27,7 @@ class TaskStatusUpdate(BaseModel):
 
 class TaskReplace(TaskBase):
     completed: bool
+
+class TaskResponse(TaskBase):
+    id: str
+    completed: bool
