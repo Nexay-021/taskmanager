@@ -100,6 +100,23 @@ def create_task(task: TaskCreate):
     tasks.append(new_task)
     return new_task
 
+@app.post("/mongo-preview/tasks", status_code=201)
+async def create_mongo_task(task: TaskCreate, request: Request):
+    collection = request.app.state.mongo_tasks
+
+    new_task = {
+        "title": task.title,
+        "completed": False
+    }
+
+    result = await collection.insert_one(new_task)
+
+    return {
+        "id": str(result.inserted_id),
+        "title": task.title,
+        "completed": False
+    }
+
 @app.patch("/tasks/{id}")
 def update_task_status(id: int, update: TaskStatusUpdate):
     for task in tasks:
@@ -109,6 +126,44 @@ def update_task_status(id: int, update: TaskStatusUpdate):
             return task
 
     raise HTTPException(status_code=404, detail="Task not found")
+
+@app.patch("/mongo-preview/tasks/{task_id}")
+async def update_mongo_task(
+    task_id: str,
+    update: TaskStatusUpdate,
+    request: Request
+):
+    # Validate the MongoDB identifier
+    if not ObjectId.is_valid(task_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    mongo_id = ObjectId(task_id)
+    collection = request.app.state.mongo_tasks
+
+    # Update the completion status
+    result = await collection.update_one(
+        {"_id": mongo_id},
+        {"$set": {"completed": update.completed}}
+    )
+
+    # Check whether a document matched
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    # Retrieve the updated task
+    task = await collection.find_one({"_id": mongo_id})
+
+    return {
+        "id": str(task["_id"]),
+        "title": task["title"],
+        "completed": task["completed"]
+    }
 
 @app.put("/tasks/{id}")
 def replace_task(id: int, replacement: TaskReplace):
@@ -121,6 +176,45 @@ def replace_task(id: int, replacement: TaskReplace):
 
     raise HTTPException(status_code=404, detail="Task not found")
 
+@app.put("/mongo-preview/tasks/{task_id}")
+async def replace_mongo_task(
+    task_id: str,
+    replacement: TaskReplace,
+    request: Request
+):
+    if not ObjectId.is_valid(task_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    mongo_id = ObjectId(task_id)
+    collection = request.app.state.mongo_tasks
+
+    new_document = {
+        "title": replacement.title,
+        "completed": replacement.completed
+    }
+
+    result = await collection.replace_one(
+        {"_id": mongo_id},
+        new_document
+    )
+
+    if result.matched_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    task = await collection.find_one({"_id": mongo_id})
+
+    return {
+        "id": str(task["_id"]),
+        "title": task["title"],
+        "completed": task["completed"]
+    }
+
 @app.delete("/tasks/{id}")
 def delete_task(id: int):
 
@@ -132,3 +226,27 @@ def delete_task(id: int):
             return {"message": message}
 
     raise HTTPException(status_code=404, detail="Task not found")
+
+@app.delete("/mongo-preview/tasks/{task_id}")
+async def delete_mongo_task(task_id: str, request: Request):
+
+    if not ObjectId.is_valid(task_id):
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    mongo_id = ObjectId(task_id)
+    collection = request.app.state.mongo_tasks
+
+    result = await collection.delete_one({
+        "_id": mongo_id
+    })
+
+    if result.deleted_count == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
+
+    return {"message": "Task deleted successfully"}
