@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, field_validator
 
+
 class TaskBase(BaseModel):
     title: str = Field(min_length=1, max_length=30)
 
@@ -8,13 +9,13 @@ class TaskBase(BaseModel):
     def clean_title(cls, value):
         if not isinstance(value, str):
             raise ValueError("Value must be a string")
-        
+
         value = value.strip()
 
         if not value:
             raise ValueError("Title cannot be empty")
 
-        return value  
+        return value
 
 
 class TaskCreate(TaskBase):
@@ -28,6 +29,7 @@ class TaskStatusUpdate(BaseModel):
 class TaskReplace(TaskBase):
     completed: bool
 
+
 class TaskResponse(TaskBase):
-    id: str
+    id: int
     completed: bool
