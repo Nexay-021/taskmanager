@@ -1,42 +1,39 @@
+import asyncio
+import os
+
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
-from pymongo import MongoClient
-
 from main import app
 
 
+def reset_test_database(test_database_url):
+    if not test_database_url:
+        raise RuntimeError("TEST_DATABASE_URL is not configured")
+
+    with psycopg.connect(test_database_url) as conn:
+        cursor = conn.execute("SELECT current_database()")
+        result = cursor.fetchone()
+
+        if result != ("task_manager_test",):
+            raise RuntimeError("Unsafe test database configuration")
+
+        conn.execute("DELETE FROM tasks")
+
+
 @pytest.fixture
-def mongo_client(monkeypatch):
-    monkeypatch.setenv(
-        "MONGODB_DATABASE",
-        "task_manager_test"
-    )
+def postgres_client(monkeypatch):
+    test_database_url = os.getenv("TEST_DATABASE_URL")
 
-    with TestClient(app) as client:
-        assert (
-            app.state.mongo_tasks.database.name
-            == "task_manager_test"
-        )
+    reset_test_database(test_database_url)
 
-        db_client = MongoClient(
-            "mongodb://localhost:27017"
-        )
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
 
+    # Psycopg async requires a compatible event loop on Windows.
+    with TestClient(
+        app, backend_options={"loop_factory": asyncio.SelectorEventLoop}
+    ) as client:
         try:
-            collection = db_client["task_manager_test"]["tasks"]
-
-            result = collection.insert_one({
-                "title": "Test Mongo Task",
-                "completed": False
-            })
-
-            created_ids = [result.inserted_id]
-
-            try:
-                yield client, str(result.inserted_id), created_ids
-            finally:
-                for document_id in created_ids:
-                    collection.delete_one({"_id": document_id})
-
+            yield client
         finally:
-            db_client.close()
+            reset_test_database(test_database_url)

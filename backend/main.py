@@ -1,8 +1,11 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 
+import psycopg
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from models import (
     TaskCreate,
     TaskReplace,
@@ -12,6 +15,8 @@ from models import (
 from psycopg_pool import AsyncConnectionPool
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -36,6 +41,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+
+@app.exception_handler(psycopg.OperationalError)
+async def database_error_handler(request: Request, exc: psycopg.OperationalError):
+    logger.error("Database operation failed: %s", exc)
+    return JSONResponse(
+        status_code=503, content={"detail": "Database temporarily unavailable"}
+    )
 
 
 def serialize_task(row):
