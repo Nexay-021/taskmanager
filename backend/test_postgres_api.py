@@ -1,6 +1,7 @@
-import pytest
 import os
+
 import psycopg
+import pytest
 
 
 def test_get_empty_tasks(postgres_client):
