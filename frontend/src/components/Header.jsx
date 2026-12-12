@@ -1,5 +1,20 @@
 function Header() {
-    return <h1>TaskManager heading</h1>;
+    return (
+        <header className="header">
+            <h1>TaskManager</h1>
+            <form className="form">
+                <input
+                    aria-label="Add task"
+                    class="add-task"
+                    type="text"
+                    placeholder="Enter your task..."
+                    required
+                    maxLength={30}
+                />
+                <button type="submit">+ Add Task</button>
+            </form>
+        </header>
+    );
 }
 
 export default Header;
