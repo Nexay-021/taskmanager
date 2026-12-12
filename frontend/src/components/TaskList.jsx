@@ -30,6 +30,10 @@ function TaskList({ tasks, statusFilter }) {
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search your task..."
             />
+            {tasks.length === 0 && <p>No tasks yet. Add your first task!</p>}
+            {tasks.length !== 0 && filteredTasks.length === 0 && (
+                <p>No matching tasks found.</p>
+            )}
             <ul className="task-container">
                 {filteredTasks.map((task) => (
                     <TaskItem key={task.id} task={task} />

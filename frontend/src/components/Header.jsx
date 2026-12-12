@@ -5,7 +5,7 @@ function Header() {
             <form className="form">
                 <input
                     aria-label="Add task"
-                    class="add-task"
+                    className="add-task"
                     type="text"
                     placeholder="Enter your task..."
                     required
