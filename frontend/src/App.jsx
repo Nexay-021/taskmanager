@@ -8,6 +8,7 @@ function App() {
     const [statusFilter, setStatusFilter] = useState("all");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
+    const [creationError, setCreationError] = useState(null);
 
     useEffect(() => {
         async function getTasks() {
@@ -34,9 +35,35 @@ function App() {
         getTasks();
     }, []);
 
+    async function createTask(title) {
+        try {
+            setCreationError(null);
+            const response = await fetch("http://localhost:8000/tasks", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    title: title,
+                }),
+            });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            setTasks((prev) => [...prev, data]);
+            console.log(data);
+            return true;
+        } catch (err) {
+            console.log(err);
+            setCreationError(err.message);
+            return false;
+        }
+    }
+
     return (
         <div className="wrapper">
-            <Header />
+            <Header createTask={createTask} creationError={creationError} />
             {loading && <p role="status">Loading...</p>}
             {!loading && error && <p role="alert">{error}</p>}
             {!loading && !error && (
