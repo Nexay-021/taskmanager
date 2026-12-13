@@ -1,103 +1,80 @@
 import { useState } from "react";
 
-function TaskItem({ task, updateTaskStatus, renameTask, deleteTask }) {
-    const [isUpdating, setIsUpdating] = useState(false);
-    const [updateError, setUpdateError] = useState(false);
+function TaskItem({
+    task,
+    updateTaskStatus,
+    renameTask,
+    deleteTask,
+    pendingOperation,
+    taskError,
+    clearTaskError,
+}) {
     const [isEditing, setIsEditing] = useState(false);
     const [editedTitle, setEditedTitle] = useState("");
-    const [isSaving, setIsSaving] = useState(false);
-    const [renameError, setRenameError] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
-    const [deleteError, setDeleteError] = useState(false);
+    const [validationError, setValidationError] = useState(false);
+
+    const isUpdating = pendingOperation === "updating";
+    const isSaving = pendingOperation === "saving";
+    const isDeleting = pendingOperation === "deleting";
 
     async function handleStatusChange(event) {
-        try {
-            setUpdateError(false);
-            setIsUpdating(true);
-            const result = await updateTaskStatus(
-                task.id,
-                event.target.checked,
-            );
-
-            if (result === false) {
-                setUpdateError(true);
-            }
-        } finally {
-            setIsUpdating(false);
-        }
+        await updateTaskStatus(task.id, event.target.checked);
     }
 
     function handleRename() {
+        setValidationError(false);
         setEditedTitle(task.title);
         setIsEditing(true);
+        clearTaskError(task.id);
     }
 
     function handleCancel() {
+        setValidationError(false);
         setIsEditing(false);
-        setRenameError(false);
+        clearTaskError(task.id);
     }
 
     async function handleSave() {
+        setValidationError(false);
+        clearTaskError(task.id);
         const cleanTitle = editedTitle.trim();
         if (cleanTitle === "" || cleanTitle.length > 30) {
+            setValidationError(true);
             return;
         }
-        try {
-            setRenameError(false);
-            setIsSaving(true);
 
-            const result = await renameTask(
-                task.id,
-                cleanTitle,
-                task.completed,
-            );
-            if (result === true) {
-                setIsEditing(false);
-            } else {
-                setRenameError(true);
-            }
-        } finally {
-            setIsSaving(false);
+        const result = await renameTask(task.id, cleanTitle, task.completed);
+        if (result === true) {
+            setIsEditing(false);
         }
     }
 
     async function handleDelete() {
-        try {
-            const confirm = window.confirm("Are you sure");
-            if (confirm === false) {
-                return;
-            }
-            setDeleteError(false);
-            setIsDeleting(true);
-            const result = await deleteTask(task.id);
-            if (result === false) {
-                setDeleteError(true);
-            }
-        } finally {
-            setIsDeleting(false);
+        const confirm = window.confirm("Are you sure");
+        if (confirm === false) {
+            return;
         }
+
+        await deleteTask(task.id);
     }
+
+    const isBusy = isSaving || isUpdating || isDeleting;
 
     return (
         <li className="task">
             <div className="task-wrapper">
-                {updateError && (
+                {taskError && <p role="alert">{taskError}</p>}
+                {validationError && (
                     <p role="alert">
-                        Failed to update task status. Please try again.{" "}
+                        Enter a valid title between 1 and 30 characters.
                     </p>
-                )}
-                {renameError && (
-                    <p role="alert">Failed to rename task. Please try again.</p>
-                )}
-                {deleteError && (
-                    <p role="alert">Failed to delete task. Please try again.</p>
                 )}
 
                 <input
                     type="checkbox"
                     className="check-finished"
                     checked={task.completed}
-                    disabled={isUpdating || isEditing || isDeleting}
+                    disabled={isBusy || isEditing}
                     onChange={(event) => handleStatusChange(event)}
                 />
                 {isEditing ? (
@@ -106,7 +83,10 @@ function TaskItem({ task, updateTaskStatus, renameTask, deleteTask }) {
                         className="editing-title"
                         maxLength={30}
                         value={editedTitle}
-                        onChange={(event) => setEditedTitle(event.target.value)}
+                        onChange={(event) => {
+                            setEditedTitle(event.target.value);
+                            setValidationError(false);
+                        }}
                         disabled={isSaving}
                     />
                 ) : (
@@ -139,7 +119,7 @@ function TaskItem({ task, updateTaskStatus, renameTask, deleteTask }) {
                             className="rename-button"
                             type="button"
                             onClick={handleRename}
-                            disabled={isUpdating || isDeleting}
+                            disabled={isBusy}
                         >
                             Rename
                         </button>
@@ -147,7 +127,7 @@ function TaskItem({ task, updateTaskStatus, renameTask, deleteTask }) {
                             className="delete-button"
                             type="button"
                             onClick={handleDelete}
-                            disabled={isUpdating || isDeleting}
+                            disabled={isBusy}
                         >
                             {isDeleting ? "Deleting..." : "Delete"}
                         </button>
@@ -157,5 +137,4 @@ function TaskItem({ task, updateTaskStatus, renameTask, deleteTask }) {
         </li>
     );
 }
-
 export default TaskItem;

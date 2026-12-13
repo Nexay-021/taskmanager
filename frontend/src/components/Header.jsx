@@ -1,22 +1,29 @@
 import { useState } from "react";
-function Header({ createTask, creationError }) {
+function Header({ createTask, loading, error }) {
     const [taskTitle, setTaskTitle] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [creationError, setCreationError] = useState(false);
+    const [validationError, setValidationError] = useState(false);
 
     async function handleSubmit(event) {
         event.preventDefault();
+        setValidationError(false);
+        setCreationError(false);
 
         const cleanTitle = taskTitle.trim();
 
         if (cleanTitle.length > 30 || cleanTitle === "") {
+            setValidationError(true);
             return;
         }
-        console.log(cleanTitle);
+
         setIsSubmitting(true);
         try {
             const success = await createTask(cleanTitle);
             if (success) {
                 setTaskTitle("");
+            } else {
+                setCreationError(true);
             }
         } finally {
             setIsSubmitting(false);
@@ -32,16 +39,27 @@ function Header({ createTask, creationError }) {
                     className="add-task"
                     type="text"
                     value={taskTitle}
-                    onChange={(event) => setTaskTitle(event.target.value)}
+                    onChange={(event) => {
+                        setTaskTitle(event.target.value);
+                        setValidationError(false);
+                    }}
                     placeholder="Enter your task..."
                     required
                     maxLength={30}
-                    disabled={isSubmitting}
+                    disabled={loading || isSubmitting || error !== null}
                 />
-                <button type="submit" disabled={isSubmitting}>
+                <button
+                    type="submit"
+                    disabled={loading || isSubmitting || error !== null}
+                >
                     {isSubmitting ? "Adding..." : "+ Add Task"}
                 </button>
             </form>
+            {validationError && (
+                <p role="alert">
+                    Enter a valid title between 1 and 30 characters.
+                </p>
+            )}
             {creationError && (
                 <p role="alert">Failed to create task. Please try again.</p>
             )}

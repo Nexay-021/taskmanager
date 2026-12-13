@@ -7,6 +7,9 @@ function TaskList({
     updateTaskStatus,
     renameTask,
     deleteTask,
+    pendingOperations,
+    taskErrors,
+    clearTaskError,
 }) {
     const [searchQuery, setSearchQuery] = useState("");
 
@@ -48,6 +51,9 @@ function TaskList({
                         updateTaskStatus={updateTaskStatus}
                         renameTask={renameTask}
                         deleteTask={deleteTask}
+                        pendingOperation={pendingOperations[task.id]}
+                        taskError={taskErrors[task.id]}
+                        clearTaskError={clearTaskError}
                     />
                 ))}
             </ul>
