@@ -1,7 +1,7 @@
 import { useState } from "react";
 import TaskItem from "./TaskItem.jsx";
 
-function TaskList({ tasks, statusFilter, updateTaskStatus }) {
+function TaskList({ tasks, statusFilter, updateTaskStatus, renameTask }) {
     const [searchQuery, setSearchQuery] = useState("");
 
     let filteredTasks;
@@ -40,6 +40,7 @@ function TaskList({ tasks, statusFilter, updateTaskStatus }) {
                         key={task.id}
                         task={task}
                         updateTaskStatus={updateTaskStatus}
+                        renameTask={renameTask}
                     />
                 ))}
             </ul>

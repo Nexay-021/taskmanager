@@ -95,6 +95,41 @@ function App() {
         }
     }
 
+    async function renameTask(taskId, title, completed) {
+        try {
+            const response = await fetch(
+                `http://localhost:8000/tasks/${taskId}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        title: title,
+                        completed: completed,
+                    }),
+                },
+            );
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            setTasks((prev) =>
+                prev.map((task) => {
+                    if (data.id === task.id) {
+                        task = data;
+                    }
+                    return task;
+                }),
+            );
+            console.log(data);
+            return true;
+        } catch (err) {
+            console.log(err);
+            return false;
+        }
+    }
+
     return (
         <div className="wrapper">
             <Header createTask={createTask} creationError={creationError} />
@@ -105,6 +140,7 @@ function App() {
                     tasks={tasks}
                     statusFilter={statusFilter}
                     updateTaskStatus={updateTaskStatus}
+                    renameTask={renameTask}
                 />
             )}
             <Footer tasks={tasks} setStatusFilter={setStatusFilter} />
