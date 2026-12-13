@@ -61,13 +61,51 @@ function App() {
         }
     }
 
+    async function updateTaskStatus(taskId, completed) {
+        try {
+            const response = await fetch(
+                `http://localhost:8000/tasks/${taskId}`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        completed: completed,
+                    }),
+                },
+            );
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            setTasks((prev) =>
+                prev.map((task) => {
+                    if (data.id === task.id) {
+                        task = data;
+                    }
+                    return task;
+                }),
+            );
+            console.log(data);
+            return true;
+        } catch (err) {
+            console.log(err);
+            return false;
+        }
+    }
+
     return (
         <div className="wrapper">
             <Header createTask={createTask} creationError={creationError} />
             {loading && <p role="status">Loading...</p>}
             {!loading && error && <p role="alert">{error}</p>}
             {!loading && !error && (
-                <TaskList tasks={tasks} statusFilter={statusFilter} />
+                <TaskList
+                    tasks={tasks}
+                    statusFilter={statusFilter}
+                    updateTaskStatus={updateTaskStatus}
+                />
             )}
             <Footer tasks={tasks} setStatusFilter={setStatusFilter} />
         </div>
