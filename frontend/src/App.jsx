@@ -130,6 +130,25 @@ function App() {
         }
     }
 
+    async function deleteTask(taskId) {
+        try {
+            const response = await fetch(
+                `http://localhost:8000/tasks/${taskId}`,
+                {
+                    method: "DELETE",
+                },
+            );
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            setTasks((prev) => prev.filter((task) => task.id !== taskId));
+            return true;
+        } catch (err) {
+            console.log(err);
+            return false;
+        }
+    }
+
     return (
         <div className="wrapper">
             <Header createTask={createTask} creationError={creationError} />
@@ -141,6 +160,7 @@ function App() {
                     statusFilter={statusFilter}
                     updateTaskStatus={updateTaskStatus}
                     renameTask={renameTask}
+                    deleteTask={deleteTask}
                 />
             )}
             <Footer tasks={tasks} setStatusFilter={setStatusFilter} />
