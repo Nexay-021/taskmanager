@@ -28,6 +28,14 @@ This is a guided learning project focused on CRUD operations, React state manage
 - **Backend:** Python, FastAPI
 - **Database:** PostgreSQL (psycopg)
 
+## Database Decision
+
+TaskManager initially used MongoDB to explore NoSQL database integration.
+
+The backend was later migrated to PostgreSQL to gain practical SQL experience and work with relational schemas and database constraints.
+
+PostgreSQL is the final database used by the application.
+
 ## Run Locally
 
 **Requirements:** Python, Node.js/npm, and PostgreSQL.
