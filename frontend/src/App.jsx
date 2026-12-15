@@ -191,7 +191,9 @@ function App() {
             {loading && <p role="status">Loading...</p>}
             {!loading && error && (
                 <>
-                    <p role="alert">Failed to load tasks. Please try again.</p>
+                    <p className="error-message" role="alert">
+                        Failed to load tasks. Please try again.
+                    </p>
                     <button
                         type="button"
                         onClick={() => setRetryCount((prev) => prev + 1)}
@@ -212,7 +214,11 @@ function App() {
                     clearTaskError={clearTaskError}
                 />
             )}
-            <Footer tasks={tasks} setStatusFilter={setStatusFilter} />
+            <Footer
+                tasks={tasks}
+                setStatusFilter={setStatusFilter}
+                statusFilter={statusFilter}
+            />
         </div>
     );
 }

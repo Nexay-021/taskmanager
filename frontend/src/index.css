@@ -1,13 +1,17 @@
 body {
     font-family: Arial, sans-serif;
     margin: 0;
+    background-color: #111827;
+    color: #f3f4f6;
 }
 #root {
     min-height: 100vh;
     display: flex;
     padding: 12px;
+    box-sizing: border-box;
 }
 .wrapper {
+    background-color: #1f2937;
     width: 100%;
     max-width: 600px;
     display: flex;
@@ -15,10 +19,10 @@ body {
     justify-content: center;
     align-items: center;
     gap: 20px;
-    padding: 12px;
+    padding: 24px;
     margin: auto;
     box-sizing: border-box;
-    border: 1px solid black;
+    border: 1px solid slategray;
     border-radius: 12px;
 }
 .header {
@@ -27,6 +31,10 @@ body {
     flex-direction: column;
     justify-content: center;
     align-items: center;
+}
+
+.main-heading {
+    color: #f3f4f6;
 }
 
 .form {
@@ -38,6 +46,13 @@ body {
 
 .add-task {
     flex-grow: 1;
+    background-color: #111827;
+    color: #f3f4f6;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    min-width: 0;
 }
 
 .main {
@@ -51,6 +66,13 @@ body {
 
 #search-task {
     width: 100%;
+    background-color: #111827;
+    color: #f3f4f6;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+    box-sizing: border-box;
 }
 
 .task-container {
@@ -66,18 +88,59 @@ body {
 }
 
 .task {
+    background-color: #111827;
     box-sizing: border-box;
     width: 100%;
     display: flex;
     padding: 12px;
     justify-content: space-between;
-    border: 1px solid black;
-    border-radius: 12px;
+    align-items: center;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    gap: 12px;
+}
+
+.task-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+.task-wrapper .error-message {
+    flex-basis: 100%;
+}
+
+.task-title {
+    overflow-wrap: anywhere;
+    color: #f3f4f6;
 }
 
 .task-buttons {
     display: flex;
     gap: 10px;
+}
+
+.task-title-completed {
+    text-decoration: line-through;
+    opacity: 0.6;
+}
+
+.check-finished {
+    accent-color: #2563eb;
+    color-scheme: dark;
+}
+
+.editing-title {
+    background-color: #273449;
+    color: #f3f4f6;
+    border: 1px solid #60a5fa;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+    min-width: 0;
 }
 
 .footer {
@@ -87,7 +150,7 @@ body {
 .filter-buttons-wrapper {
     display: flex;
     justify-content: center;
-    gap: 2px;
+    gap: 8px;
 }
 
 .all-button,
@@ -98,4 +161,53 @@ body {
     flex-direction: column;
     justify-content: center;
     align-items: center;
+}
+
+button {
+    background-color: #374151;
+    color: #f3f4f6;
+    border: 1px solid #4b5563;
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 14px;
+    transition:
+        background-color 0.2s ease,
+        transform 0.15s ease,
+        opacity 0.15s ease;
+}
+
+button:hover:not(:disabled) {
+    background-color: #4b5563;
+    transform: scale(0.97);
+}
+
+button:active:not(:disabled) {
+    transform: scale(0.95);
+}
+
+.form button {
+    background-color: #2563eb;
+}
+
+.selected {
+    background-color: #2563eb;
+    font-weight: 700;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.error-message {
+    color: #f87171;
+    font-size: 13px;
+    margin: 4px 0;
+}
+
+input:focus-visible,
+button:focus-visible {
+    outline: 2px solid #60a5fa;
+    outline-offset: 2px;
 }

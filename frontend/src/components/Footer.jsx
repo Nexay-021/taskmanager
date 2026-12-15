@@ -1,10 +1,10 @@
-function Footer({ tasks, setStatusFilter }) {
+function Footer({ tasks, setStatusFilter, statusFilter }) {
     return (
         <footer className="footer">
             <div className="filter-buttons-wrapper">
                 <button
                     type="button"
-                    className="all-button"
+                    className={`all-button ${statusFilter === "all" ? "selected" : ""}`}
                     onClick={() => setStatusFilter("all")}
                 >
                     <span className="counter">{tasks.length}</span>
@@ -12,7 +12,7 @@ function Footer({ tasks, setStatusFilter }) {
                 </button>
                 <button
                     type="button"
-                    className="active-button"
+                    className={`active-button ${statusFilter === "active" ? "selected" : ""}`}
                     onClick={() => setStatusFilter("active")}
                 >
                     <span className="counter">
@@ -22,7 +22,7 @@ function Footer({ tasks, setStatusFilter }) {
                 </button>
                 <button
                     type="button"
-                    className="completed-button"
+                    className={`completed-button ${statusFilter === "completed" ? "selected" : ""}`}
                     onClick={() => setStatusFilter("completed")}
                 >
                     <span className="counter">

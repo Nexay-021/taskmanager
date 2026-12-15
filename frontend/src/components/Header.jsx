@@ -32,7 +32,7 @@ function Header({ createTask, loading, error }) {
 
     return (
         <header className="header">
-            <h1>TaskManager</h1>
+            <h1 className="main-heading">TaskManager</h1>
             <form className="form" onSubmit={handleSubmit}>
                 <input
                     aria-label="Add task"
@@ -56,12 +56,14 @@ function Header({ createTask, loading, error }) {
                 </button>
             </form>
             {validationError && (
-                <p role="alert">
+                <p className="error-message" role="alert">
                     Enter a valid title between 1 and 30 characters.
                 </p>
             )}
             {creationError && (
-                <p role="alert">Failed to create task. Please try again.</p>
+                <p className="error-message" role="alert">
+                    Failed to create task. Please try again.
+                </p>
             )}
         </header>
     );

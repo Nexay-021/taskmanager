@@ -63,14 +63,19 @@ function TaskItem({
     return (
         <li className="task">
             <div className="task-wrapper">
-                {taskError && <p role="alert">{taskError}</p>}
+                {taskError && (
+                    <p className="error-message" role="alert">
+                        {taskError}
+                    </p>
+                )}
                 {validationError && (
-                    <p role="alert">
+                    <p className="error-message" role="alert">
                         Enter a valid title between 1 and 30 characters.
                     </p>
                 )}
 
                 <input
+                    aria-label={`Checkbox for ${task.title}`}
                     type="checkbox"
                     className="check-finished"
                     checked={task.completed}
@@ -79,6 +84,7 @@ function TaskItem({
                 />
                 {isEditing ? (
                     <input
+                        aria-label="Edit Title"
                         type="text"
                         className="editing-title"
                         maxLength={30}
@@ -90,7 +96,11 @@ function TaskItem({
                         disabled={isSaving}
                     />
                 ) : (
-                    <span className="task-title">{task.title}</span>
+                    <span
+                        className={`task-title ${task.completed ? "task-title-completed" : ""}`}
+                    >
+                        {task.title}
+                    </span>
                 )}
             </div>
             <div className="task-buttons">
