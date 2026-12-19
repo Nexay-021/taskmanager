@@ -27,6 +27,7 @@ This is a guided learning project focused on CRUD operations, React state manage
 - **Frontend:** React, Vite, CSS
 - **Backend:** Python, FastAPI
 - **Database:** PostgreSQL (psycopg)
+- **Testing:** pytest, FastAPI TestClient, Vitest, React Testing Library
 
 ## Database Decision
 
@@ -97,6 +98,50 @@ Open `http://localhost:5173`.
 | `PATCH`  | `/tasks/{id}` | Update completion status |
 | `PUT`    | `/tasks/{id}` | Rename/replace task      |
 | `DELETE` | `/tasks/{id}` | Delete task              |
+
+## Testing
+
+TaskManager includes automated backend and frontend tests.
+
+### Backend Tests
+
+Uses pytest and FastAPI TestClient to verify API behavior
+and PostgreSQL integration.
+
+Tests require a separate PostgreSQL test database.
+Never run database-reset tests against production or personal data.
+
+```powershell
+cd backend
+python -m pytest -v
+```
+
+### Frontend Tests
+
+Uses Vitest, React Testing Library, and user-event.
+
+Tests cover:
+
+- Task creation and validation
+- Completion, renaming, and deletion
+- Search and status filtering
+- API loading, creation, failures, and retry behavior
+
+```powershell
+cd frontend
+npm run test:run
+```
+
+Run tests interactively:
+
+```powershell
+npm test
+```
+
+Frontend tests use mocked dependencies and API responses.
+They do not require a running backend or database.
+
+**Verified:** 22 backend tests and 14 frontend tests passing.
 
 ## Limitations
 
